@@ -1,0 +1,673 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>Simplification Problems - Mock Test (Fixed)</title>
+<style>
+  :root{--bg:#f4f7f9;--card:#fff;--brand:#0b67b2;--ok:#2ecc71;--err:#e74c3c;--muted:#666}
+  *{box-sizing:border-box}body{font-family:Arial,Helvetica,sans-serif;margin:0;background:var(--bg);color:#333}
+  .wrap{max-width:980px;margin:28px auto;background:var(--card);padding:20px;border-radius:10px;box-shadow:0 8px 20px rgba(0,0,0,.08)}
+  h1,h2{margin:0 0 12px}h1{font-size:20px}
+  .login, .exam, .result{margin-top:12px}
+  label{display:block;font-weight:600;margin:8px 0 6px}
+  input[type=text], input[type=password], select, button, textarea{width:100%;padding:10px;border:1px solid #ccd6df;border-radius:8px;font-size:14px}
+  button{background:var(--brand);color:#fff;border:none;cursor:pointer}
+  button[disabled]{opacity:.6;cursor:not-allowed}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .instructions{background:#fff8e9;border:1px solid #f0dba7;padding:12px;border-radius:8px;margin:10px 0}
+  .timer{font-weight:700;padding:8px;border-radius:8px;background:#eef6ff;color:#03588a;display:inline-block}
+  .question{border:1px solid #eef0f3;padding:12px;border-radius:8px;margin:12px 0}
+  .options{margin-top:8px;display:grid;gap:8px}
+  .small{font-size:13px;color:var(--muted)}
+  .topbar{display:flex;justify-content:space-between;align-items:center;gap:12px}
+  table{width:100%;border-collapse:collapse;margin-top:12px}
+  th,td{border:1px solid #e9edf0;padding:8px;text-align:left;vertical-align:top}
+  .ok{color:var(--ok);font-weight:700}.err{color:var(--err);font-weight:700}
+  .confirm-line{display:flex;gap:10px;align-items:center;margin-top:10px}
+  .notice{font-size:13px;color:#444;margin-top:6px}
+  .muted{color:var(--muted);font-size:13px}
+  footer{margin-top:18px;font-size:13px;color:var(--muted);text-align:center}
+  .danger{background:#fff0f0;border:1px solid #f2c2c2;padding:10px;border-radius:8px;margin:8px 0}
+  .hidden{display:none}
+  a.link{color:var(--brand);text-decoration:none}
+</style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <h1>Simplification Problems - Mock Test </h1>
+      <div>
+        <span class="muted">Candidate:</span>
+        <strong id="candidateName">—</strong>
+        <span id="statusBadge" class="muted" style="margin-left:10px"></span>
+      </div>
+    </div>
+
+    <!-- LOGIN -->
+    <div id="loginPanel" class="login">
+      <h2>Login</h2>
+           
+      <label for="username">Username</label>
+      <input id="username" type="text" placeholder="Enter username" />
+
+      <label for="password">Password</label>
+      <input id="password" type="password" placeholder="Enter password" />
+
+      <div style="margin-top:10px;display:flex;gap:8px">
+        <button id="loginBtn">Login</button>
+        <button id="demoFill" type="button">Auto fill</button>
+      </div>
+
+      <div class="muted" style="margin-top:8px">
+        Note: Login will take you to instructions — you must acknowledge them before starting the exam.
+      </div>
+    </div>
+
+    <!-- INSTRUCTIONS + START -->
+    <div id="startPanel" class="exam hidden">
+      <h2>Exam Instructions</h2>
+      <div class="instructions">
+        <h4>Important — Read carefully</h4>
+        <ul>
+          <li>Login to the portal 10 min before the online examination start time.</li>
+          <li>Close all browsers/tabs before starting the online examination.</li>
+          <li>Once the exam starts, do not switch to any other window/tab. On doing so, your attempt may be considered malpractice and your exam may get terminated.</li>
+          <li>Do Not pickup/receive calls during the exam if you are on mobile — this counts as switching windows.</li>
+          <li>To avoid unwanted pop-ups, use an Ad Blocker and clear browser cache/history/temp files.</li>
+          <li>Recommended browsers: Chrome or Firefox on desktop/laptop/tablet/smartphone.</li>
+          <li>Students will not be allowed to login after 30 minutes from the start of examination.</li>
+        </ul>
+      </div>
+
+      <label class="confirm-line"><input type="checkbox" id="ackRules" /> I have read and agree to the instructions above.</label>
+
+      <div style="margin-top:10px">
+        <span class="muted">Exam duration:</span> <strong>40 minutes</strong>
+        <div style="margin-top:8px">
+          <button id="startExamBtn" disabled>Start Exam</button>
+        </div>
+        <div class="notice">Warning: switching to other tabs/windows during the exam will terminate the attempt immediately.</div>
+      </div>
+    </div>
+
+    <!-- EXAM VIEW -->
+    <div id="examPanel" class="exam hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px">
+        <div><strong id="examCandidate">Candidate</strong></div>
+        <div>
+          <span class="small">Time left:</span>
+          <span id="timer" class="timer">40:00</span>
+        </div>
+      </div>
+
+      <div id="questionsContainer" style="margin-top:12px;max-height:60vh;overflow:auto;padding-right:8px"></div>
+
+      <div style="display:flex;gap:10px;margin-top:14px">
+        <button id="submitBtn">Submit Test</button>
+        <button id="saveProgressBtn" type="button">Save Progress (local)</button>
+        <div class="muted" style="align-self:center">Your answers are saved locally in your browser.</div>
+      </div>
+
+      <div id="violationNotice" class="danger hidden"></div>
+    </div>
+
+    <!-- RESULT -->
+    <div id="resultPanel" class="result hidden">
+      <h2>Test Result</h2>
+      <div id="scoreBox" style="font-size:18px;margin-bottom:12px"></div>
+      <div id="detailedResults"></div>
+      <div style="margin-top:12px">
+        <button id="retakeBtn" type="button">Retake (clear data)</button>
+        <button id="downloadBtn" type="button">Download Result (TXT)</button>
+      </div>
+    </div>
+
+    <footer>Built as a single-file offline exam portal. Switching tabs triggers termination.</footer>
+  </div>
+
+<script>
+// --- Fixed single-file exam portal
+// - Consolidated credentials (no duplicate consts)
+// - Per-user storage keys
+// - Fixed timer (40 minutes = 2400 seconds)
+// - Improved demo-fill and login validation messages
+  const USERS = [
+  {user: 'E25CS084', pass: 'test@123'},
+  {user: 'E25AI164', pass: 'test@123'},
+  {user: 'E25BM036', pass: 'test@123'},
+  {user: 'test1', pass: 'test1@123'},
+  {user: 'test2', pass: 'test2@123'},
+  {user: 'test3', pass: 'test3@123'},
+  ];
+
+let STORAGE_KEY = null; // will be set after successful login
+
+let state = {
+  username: null,
+  started: false,
+  ended: false,
+  timeLeft: 40*60, // seconds (fixed)
+  timerInterval: null,
+  answers: {},
+  violations: 0
+};
+
+// DOM refs
+const loginPanel = document.getElementById('loginPanel');
+const startPanel = document.getElementById('startPanel');
+const examPanel = document.getElementById('examPanel');
+const resultPanel = document.getElementById('resultPanel');
+const candidateNameEl = document.getElementById('candidateName');
+const candidateHeader = document.getElementById('examCandidate');
+const timerEl = document.getElementById('timer');
+const questionsContainer = document.getElementById('questionsContainer');
+const ackRules = document.getElementById('ackRules');
+const startExamBtn = document.getElementById('startExamBtn');
+const loginBtn = document.getElementById('loginBtn');
+const demoFill = document.getElementById('demoFill');
+const violationNotice = document.getElementById('violationNotice');
+
+// Helpers
+function formatTime(sec){
+  const m = Math.floor(sec/60).toString().padStart(2,'0');
+  const s = (sec%60).toString().padStart(2,'0');
+  return `${m}:${s}`;
+}
+function show(el){ el.classList.remove('hidden'); }
+function hide(el){ el.classList.add('hidden'); }
+
+// QUESTIONS (kept as provided) - ensure indexes are 0-based throughout
+const QUESTIONS =  [
+    {
+    "q": "(7294 – 3241 + 716) – (3267 + 2425 – 961) = ?",
+    "opts": ["35", "48", "43", "38", "47"],
+    "answer": "d"
+  },
+  {
+    "q": "1217 + 841 – 724 + 819 = ? + 1843",
+    "opts": ["210", "310", "360", "270", "410"],
+    "answer": "b"
+  },
+  {
+    "q": "0.06 × 0.84 = ? × 1.2 × 0.015",
+    "opts": ["8.2", "6.4", "2.6", "3.8", "2.8"],
+    "answer": "e"
+  },
+  {
+    "q": "8.41 + 6.25 + 0.79 = ? – 0.55",
+    "opts": ["17", "14.9", "13.9", "16", "14.7"],
+    "answer": "d"
+  },
+  {
+    "q": "616 + 472 – 811 + 317 = ? + 576",
+    "opts": ["28", "16", "24", "18", "14"],
+    "answer": "d"
+  },
+  {
+    "q": "(2343 ÷ 11) + (126 ÷ 3) = ?",
+    "opts": ["250", "225", "248", "255", "260"],
+    "answer": "d"
+  },
+  {
+    "q": "118.3 ÷ 1/0.7 ÷ 132 = 18% of ? + 25% of 7",
+    "opts": ["-8", "7", "-7", "8", "-6"],
+    "answer": "c"
+  },
+  {
+    "q": "252 – ?² % of 125 = 20",
+    "opts": ["22", "18", "24", "26", "20"],
+    "answer": "a"
+  },
+  {
+    "q": "24 × ?² – 8 × 7 = 3400",
+    "opts": ["8", "4", "12", "2", "6"],
+    "answer": "c"
+  },
+  {
+    "q": "41.6% of 3500 + 800% of 5 + 701 = ?³",
+    "opts": ["13", "11", "9", "15", "17"],
+    "answer": "a"
+  },
+{
+    "q": "3.2% of 500 × 2.4% of ? = 288",
+    "opts": ["650", "700", "600", "750", "850"],
+    "answer": "d"
+  },
+  {
+    "q": "(–251 × 21 × –12) ÷ ? = 158.13",
+    "opts": ["250", "400", "300", "15", "18"],
+    "answer": "b"
+  },
+  {
+    "q": "√625 ÷ √16 × 6 = ?% of 300",
+    "opts": ["15", "12.5", "17.5", "10", "8.5"],
+    "answer": "b"
+  },
+  {
+    "q": "26 × 15 + 310 – 15² = 25% of ?",
+    "opts": ["1600", "1800", "1900", "1500", "1700"],
+    "answer": "c"
+  },
+  {
+    "q": "(6.5% of 375) – (0.85% of 230) = ?",
+    "opts": ["23.42", "24.24", "21.64", "25.76", "22.42"],
+    "answer": "a"
+  },
+  {
+    "q": "39.998% of 440.005 + ?% of 654.889 = 229.81",
+    "opts": ["8", "17", "12", "5", "20"],
+    "answer": "c"
+  },
+  {
+    "q": "40.012% of 599.87 – 250.17 = ? – 79.88% of 900.11",
+    "opts": ["700", "705", "710", "730", "740"],
+    "answer": "d"
+  },
+  {
+    "q": "324.996 × 15.98 ÷ 4.004 + 36.876 = ? % of 6699.98",
+    "opts": ["25", "15", "28", "20", "12"],
+    "answer": "d"
+  },
+  {
+    "q": "63.8% of 8899.78 + ? % of 5300.11 = 6849.889",
+    "opts": ["22", "36", "15", "12", "30"],
+    "answer": "a"
+  },
+  {
+    "q": "363.72 – 269.21 + 49.987 of 11.89 ÷ (19.9% of 80.1) = ?",
+    "opts": ["118", "139", "124", "133", "142"],
+    "answer": "d"
+  },
+{
+    "q": "{18.99² – 27.05² + (1399.95 + 59.85)} ÷ ? = 39",
+    "opts": ["18", "22", "28", "35", "20"],
+    "answer": "c"
+  },
+  {
+    "q": "(21.97% of 899.5) + ? + (39.77% of 309.76) = 481",
+    "opts": ["117", "189", "159", "195", "205"],
+    "answer": "c"
+  },
+  {
+    "q": "9.89% of 650.11 + 32.1 × 2799 ÷ 399.8 – ? = 155",
+    "opts": ["134", "117", "142", "151", "111"],
+    "answer": "a"
+  },
+  {
+    "q": "?² + 114.09 – 24.06 × 4.98 = 163.19",
+    "opts": ["5", "7", "9", "11", "13"],
+    "answer": "e"
+  },
+  {
+    "q": "323 × 15 + (?)² = 4989",
+    "opts": ["12", "11", "13", "14", "17"],
+    "answer": "a"
+  },
+  {
+    "q": "5760 ÷ 45 × 15 = ?",
+    "opts": ["1850", "1875", "1920", "1925", "1970"],
+    "answer": "c"
+  },
+  {
+    "q": "81% of 2300 – 34% of 550 = ?",
+    "opts": ["1574", "1676", "1624", "1596", "1723"],
+    "answer": "b"
+  },
+  {
+    "q": "25639 – 5252 – 3232 = ?",
+    "opts": ["17254", "16154", "17155", "16255", "17815"],
+    "answer": "c"
+  },
+  {
+    "q": "27% of 450 – ?% of 375 = 76.5",
+    "opts": ["12", "13", "14", "11", "19"],
+    "answer": "a"
+  },
+  {
+    "q": "311 × 17 = ? + 2482",
+    "opts": ["2605", "2715", "2905", "2805", "2875"],
+    "answer": "d"
+  },
+{
+    "q": "1615 ÷ (50 × 0.85) = ?",
+    "opts": ["35", "34", "38", "37", "28"],
+    "answer": "c"
+  },
+  {
+    "q": "4.4 + 14.44 + 41.14 = ? – 14.41 – 1.4",
+    "opts": ["74.21", "75.79", "76.19", "78.79", "73.79"],
+    "answer": "b"
+  },
+  {
+    "q": "81% of 2300 - ? = 34% of 596",
+    "opts": ["1751.36", "1680.36", "1791.36", "1660.36", "1691.36"],
+    "answer": "d"
+  },
+  {
+    "q": "(7921 ÷ 178) – 5.5 = √(?)",
+    "opts": ["39", "1369", "1521", "1225", "1444"],
+    "answer": "c"
+  },
+  {
+    "q": "5431 + 4687 – 8462 = ?",
+    "opts": ["1565", "1656", "1645", "1675", "1640"],
+    "answer": "b"
+  },
+  {
+    "q": "31% of 500 + 41% of 1100 – 50% of 790 = ?",
+    "opts": ["230", "221", "211", "255", "237"],
+    "answer": "c"
+  },
+  {
+    "q": "1107 ÷ 9 × 6 + 236 – 874 = ?",
+    "opts": ["110", "105", "100", "120", "112"],
+    "answer": "c"
+  },
+  {
+    "q": "5 ÷ 50 + 55 ÷ 5500 + 555 ÷ 555000 = ?",
+    "opts": ["1.111", "0.111", "0.125", "0.134", "0.452"],
+    "answer": "b"
+  },
+  {
+    "q": "276.3 + 343.8 + 545.3 – 873.4 = ?",
+    "opts": ["292", "397", "289", "277", "281"],
+    "answer": "a"
+  },
+  {
+    "q": "15 × 6 + 75 – 95 = ? + 40",
+    "opts": ["25", "35", "30", "40", "45"],
+    "answer": "c"
+  },
+ {
+    "q": "36460 + 53750 = ? + 85450",
+    "opts": ["4190", "4590", "4760", "4390", "4490"],
+    "answer": "c"
+  },
+  {
+    "q": "65% of 500 + ?% of 350 = 500",
+    "opts": ["40", "55", "45", "50", "60"],
+    "answer": "d"
+  },
+  {
+    "q": "55% of 1400 + ?² + 282 = (12)³",
+    "opts": ["28", "24", "26", "36", "16"],
+    "answer": "c"
+  },
+  {
+    "q": "52703 + 41297 − 58000 = 100 × ?",
+    "opts": ["720", "504", "360", "704", "840"],
+    "answer": "c"
+  },
+  {
+    "q": "√1225 × 28 + 203 × 7 = (?)²",
+    "opts": ["47", "45", "49", "51", "53"],
+    "answer": "c"
+  },
+  {
+    "q": "? × 65 ÷ 72 = 195 × 352 ÷ 192",
+    "opts": ["369", "396", "594", "297", "376"],
+    "answer": "b"
+  },
+  {
+    "q": "46% of 1500 + 36% of 750 = ? + 28 × 15",
+    "opts": ["570", "500", "450", "540", "640"],
+    "answer": "d"
+  },
+  {
+    "q": "14400 ÷ 36 + 15600 ÷ 12 + 450 = 1800 + ?",
+    "opts": ["410", "330", "390", "350", "370"],
+    "answer": "d"
+  },
+  {
+    "q": "80% of ? = √250 × 44 + 40% of 8500",
+    "opts": ["80", "120", "150", "180", "240"],
+    "answer": "c"
+  },
+  {
+    "q": "? + 13 × 50 = 420 + 45% of 800 + 220",
+    "opts": ["300", "350", "400", "450", "250"],
+    "answer": "b"
+  }
+];
+
+// --- For the actual delivered file we need the real QUESTIONS data. 
+// Paste the full QUESTIONS array here (the original from the uploaded file). 
+// (NOTE: in this canvas preview the array is intentionally left empty to keep the preview small.)
+
+// Login flow
+loginBtn.addEventListener('click', ()=>{
+  const u = document.getElementById('username').value.trim();
+  const p = document.getElementById('password').value;
+  const match = USERS.find(x=>x.user === u && x.pass === p);
+  if(match){
+    state.username = u;
+    candidateNameEl.textContent = u;
+    document.getElementById('statusBadge').textContent = 'Logged in';
+    hide(loginPanel);
+    show(startPanel);
+    candidateHeader.textContent = u;
+    STORAGE_KEY = `exam_portal_${u}_answers_v1`;
+    loadSavedAnswers();
+  } else {
+    alert('Invalid credentials. Please use one of the provided username/password pairs.');
+  }
+});
+
+// Auto-fill demo uses the first test account
+demoFill.addEventListener('click', ()=>{
+  const demo = USERS[0];
+  document.getElementById('username').value = demo.user;
+  document.getElementById('password').value = demo.pass;
+});
+
+ackRules.addEventListener('change', ()=> startExamBtn.disabled = !ackRules.checked);
+
+// Build UI for questions (must be called after QUESTIONS is populated)
+function buildQuestionsUI(){
+  questionsContainer.innerHTML = '';
+  QUESTIONS.forEach((it, idx)=>{
+    const qBox = document.createElement('div');
+    qBox.className = 'question';
+    qBox.id = 'q' + idx;
+    const qHTML = document.createElement('div');
+    qHTML.innerHTML = `<div><strong>Q${idx+1}.</strong> ${it.q.replace(/\n/g,'<br>')}</div>`;
+    qBox.appendChild(qHTML);
+
+    const optsDiv = document.createElement('div');
+    optsDiv.className = 'options';
+    ['a','b','c','d'].forEach((optKey, oidx)=>{
+      const optLabel = document.createElement('label');
+      optLabel.style.cursor = 'pointer';
+      optLabel.innerHTML = `<input type="radio" name="q${idx}" value="${optKey}" style="margin-right:8px"> <span>${String.fromCharCode(97+oidx)}) ${it.opts[oidx]}</span>`;
+      optsDiv.appendChild(optLabel);
+    });
+    qBox.appendChild(optsDiv);
+    questionsContainer.appendChild(qBox);
+  });
+}
+
+// Call build if QUESTIONS has items
+if(QUESTIONS.length) buildQuestionsUI();
+
+// Start exam
+startExamBtn.addEventListener('click', startExam);
+function startExam(){
+  if(!state.username){ alert('Please login first'); return; }
+  restoreAnswersToUI();
+  hide(startPanel);
+  show(examPanel);
+  state.started = true;
+  state.ended = false;
+  state.timeLeft = 40*60; // 40 minutes
+  timerEl.textContent = formatTime(state.timeLeft);
+  startTimer();
+  document.addEventListener('visibilitychange', handleVisibility);
+  window.addEventListener('blur', handleBlur);
+  document.getElementById('statusBadge').textContent = 'Exam in progress';
+}
+
+// Timer
+function startTimer(){
+  if(state.timerInterval) clearInterval(state.timerInterval);
+  state.timerInterval = setInterval(()=>{
+    state.timeLeft--;
+    timerEl.textContent = formatTime(state.timeLeft);
+    if(state.timeLeft <= 0){
+      clearInterval(state.timerInterval);
+      alert('Time is up. Your exam will be submitted automatically.');
+      submitTest();
+    }
+  },1000);
+}
+
+// Visibility/blur handlers -> immediate termination (policy)
+function handleVisibility(){
+  if(document.hidden && state.started && !state.ended){
+    state.violations++;
+    terminateForViolation('You switched away from the exam window/tab. This is considered malpractice and your attempt has been terminated.');
+  }
+}
+function handleBlur(){
+  if(state.started && !state.ended){
+    state.violations++;
+    terminateForViolation('Window lost focus — exam will be terminated (policy: switching windows/tab not allowed).');
+  }
+}
+function terminateForViolation(message){
+  state.ended = true;
+  if(state.timerInterval) clearInterval(state.timerInterval);
+  violationNotice.textContent = message;
+  show(violationNotice);
+  setTimeout(()=> submitTest(true), 800);
+}
+
+// Save/restore answers using localStorage
+function saveAnswersToStorage(){
+  if(!STORAGE_KEY) return alert('No user logged in.');
+  const data = { username: state.username, answers: state.answers, timestamp: Date.now() };
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+  alert('Progress saved locally.');
+}
+function loadSavedAnswers(){
+  try {
+    if(!STORAGE_KEY) return;
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return;
+    const parsed = JSON.parse(raw);
+    if(parsed && parsed.username === state.username && parsed.answers){
+      state.answers = parsed.answers;
+    }
+  } catch(e){ console.error(e); }
+}
+function restoreAnswersToUI(){
+  if(!state.answers) return;
+  Object.keys(state.answers).forEach(k=>{
+    const val = state.answers[k];
+    const radios = document.getElementsByName('q'+k);
+    for(const r of radios) if(r.value===val) r.checked = true;
+  });
+}
+
+// Track answer changes and persist incrementally
+questionsContainer.addEventListener('change', (e)=>{
+  const t = e.target;
+  if(t && t.name && t.name.startsWith('q')){
+    const qindex = t.name.substring(1);
+    state.answers[qindex] = t.value;
+    if(STORAGE_KEY) localStorage.setItem(STORAGE_KEY, JSON.stringify({username:state.username,answers:state.answers,timestamp:Date.now()}));
+  }
+});
+document.getElementById('saveProgressBtn').addEventListener('click', saveAnswersToStorage);
+
+// Submit
+document.getElementById('submitBtn').addEventListener('click', ()=>{
+  if(!confirm('Submit test now? You will not be able to change answers after submission.')) return;
+  submitTest(false);
+});
+
+function submitTest(terminated=false){
+  if(state.ended && !terminated) return;
+  state.ended = true;
+  if(state.timerInterval) clearInterval(state.timerInterval);
+  // collect current answers
+  QUESTIONS.forEach((q, idx)=>{
+    const radios = document.getElementsByName('q'+idx);
+    for(const r of radios) if(r.checked) { state.answers[idx] = r.value; break; }
+  });
+  // grade
+  let score = 0;
+  const details = QUESTIONS.map((q, idx)=>{
+    const selected = (state.answers[idx] || '').toLowerCase() || null;
+    const correct = q.answer.toLowerCase();
+    const ok = selected && selected === correct;
+    if(ok) score++;
+    const selectedText = selected ? q.opts['abcd'.indexOf(selected)] : '-';
+    const correctText = q.opts['abcd'.indexOf(correct)];
+    return { qno: idx+1, selected, selectedText, correct, correctText, status: ok ? 'correct' : 'wrong' };
+  });
+
+  hide(examPanel);
+  show(resultPanel);
+  document.getElementById('scoreBox').innerHTML = `<div><strong>Candidate:</strong> ${state.username}</div>
+    <div style="margin-top:8px"><strong>Score:</strong> ${score} / ${QUESTIONS.length}</div>
+    <div class="muted" style="margin-top:6px">(${Math.round((score/QUESTIONS.length)*100)}%)</div>
+    ${terminated ? '<div class="danger" style="margin-top:8px">Note: Attempt was terminated due to policy violation (switching window/tab).</div>' : ''}`;
+
+  // detailed table
+  const dr = document.getElementById('detailedResults');
+  let html = '<table><tr><th>#</th><th>Selected</th><th>Correct</th><th>Result</th></tr>';
+  details.forEach(d=>{
+    html += `<tr>
+      <td>${d.qno}</td>
+      <td>${d.selected ? d.selected.toUpperCase() + ') ' + escapeHtml(d.selectedText) : '-'}</td>
+      <td>${d.correct.toUpperCase()}) ${escapeHtml(d.correctText)}</td>
+      <td class="${d.status==='correct'?'ok':'err'}">${d.status.toUpperCase()}</td>
+    </tr>`;
+  });
+  html += '</table>';
+  dr.innerHTML = html;
+
+  if(STORAGE_KEY) localStorage.setItem(STORAGE_KEY + '_final', JSON.stringify({
+    username: state.username, timestamp: Date.now(), score, total: QUESTIONS.length, details
+  }));
+
+  document.getElementById('statusBadge').textContent = 'Exam finished';
+}
+
+// escape helper
+function escapeHtml(s){ return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// Retake and download
+document.getElementById('retakeBtn').addEventListener('click', ()=>{
+  if(!confirm('This will clear saved progress and allow retaking. Continue?')) return;
+  if(STORAGE_KEY) localStorage.removeItem(STORAGE_KEY);
+  if(STORAGE_KEY) localStorage.removeItem(STORAGE_KEY + '_final');
+  location.reload();
+});
+document.getElementById('downloadBtn').addEventListener('click', ()=>{
+  if(!STORAGE_KEY){ alert('No final result found to download.'); return; }
+  const raw = localStorage.getItem(STORAGE_KEY + '_final');
+  if(!raw){ alert('No final result found to download.'); return; }
+  const obj = JSON.parse(raw);
+  let txt = `Candidate: ${obj.username}\nScore: ${obj.score}/${obj.total}\nTime: ${new Date(obj.timestamp).toLocaleString()}\n\nDetails:\n`;
+  obj.details.forEach(d=>{
+    txt += `Q${d.qno}: Selected: ${d.selected ? d.selected.toUpperCase() : '-'} | Correct: ${d.correct.toUpperCase()}\n`;
+  });
+  const blob = new Blob([txt], {type:'text/plain'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `${obj.username}_result.txt`; document.body.appendChild(a);
+  a.click(); a.remove(); URL.revokeObjectURL(url);
+});
+
+// warn if closing while exam in progress
+window.addEventListener('beforeunload', (e)=>{
+  if(state.started && !state.ended){
+    e.preventDefault();
+    e.returnValue = '';
+  }
+});
+</script>
+</body>
+</html>
